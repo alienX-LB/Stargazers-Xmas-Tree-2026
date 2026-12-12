@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="author" content="alienX">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starlit Christmas Tree 2026</title>
+<style>
+:root{color-scheme:dark;--ink:#f4efe1;--muted:#aab8b3;--gold:#e9cb8b;--line:#34443e;--panel:#172420;--base:#101917}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 15% 0%,#26372d 0%,#111b18 40%,#0d1513 85%);color:var(--ink);font:15px/1.5 system-ui,sans-serif;min-height:100vh}
+main{width:min(1120px,100% - 48px);margin:0 auto;padding:40px 0}
+header{margin-bottom:26px}
+h1,h2,p{margin:0}
+h1{font:500 clamp(2.45rem,6vw,4.2rem)/1 Georgia,serif;letter-spacing:-.045em}
+h2{font:500 1.55rem/1.1 Georgia,serif}
+header p{margin-top:11px;color:var(--muted)}
+header .byline{color:var(--gold);font-weight:650;margin-top:8px}
+.layout{display:grid;grid-template-columns:345px minmax(0,1fr);gap:24px;align-items:start}
+.panel,.stage{border:1px solid var(--line);border-radius:18px;background:var(--panel);overflow:hidden}
+.block{padding:21px 22px}
+.block+.block{border-top:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+button,.button,select,input[type=text]{min-height:40px;border:1px solid #53675c;border-radius:8px;background:#101b17;color:var(--ink);font:inherit}
+button,.button{cursor:pointer;padding:7px 12px;font-weight:650;text-align:center;text-decoration:none}
+button:hover,.button:hover{background:#263a30}
+button:disabled,select:disabled,input:disabled{opacity:.55;cursor:default}
+.primary{color:#221908;background:var(--gold);border-color:var(--gold)}
+.primary:hover{background:#f9dda2}
+:focus-visible{outline:2px solid #ffdd88;outline-offset:3px}
+small,.hint,.status{font-size:.86rem;color:var(--muted)}
+.hint,.status{margin-top:9px}
+.status{min-height:1.6em}
+.fields{margin-top:12px;display:grid;gap:8px}
+.fields label,.export-size{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:8px}
+input[type=text],select{width:100%;padding:7px 10px}
+.export-size{margin-top:13px}
+progress{display:block;width:100%;margin-top:10px;accent-color:var(--gold)}
+.stage{background:#0b141a;margin:0}
+canvas{display:block;width:100%;height:auto;max-height:calc(100vh - 154px);min-height:0;object-fit:contain;aspect-ratio:6/7;background:#080e19}
+figcaption{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 13px 9px 16px;border-top:1px solid var(--line);background:#15211d}
+figcaption button{min-height:34px}
+[hidden]{display:none!important}
+@media(max-width:850px){.layout{grid-template-columns:minmax(260px,310px) minmax(0,1fr);gap:15px}.block{padding:17px}main{width:calc(100% - 32px);padding-top:27px}}
+@media(max-width:680px){.layout{display:flex;flex-direction:column;align-items:stretch}.stage{order:-1}canvas{max-height:68vh}main{padding-top:24px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Starlit Christmas Tree 2026</h1>
+<p class="byline">By AlienX</p>
+<p>Decorate the tree with your astronomy photos and save the animation.</p>
+</header>
+<div class="layout">
+<aside class="panel" aria-label="Customization">
+<section class="block">
+<h2>Astronomy photos</h2>
+<div class="row">
+<button id="pickFolder" type="button">Choose folder</button>
+<button id="pickFiles" type="button">Select files</button>
+<input id="folder" type="file" webkitdirectory multiple hidden>
+<input id="files" type="file" accept="image/*" multiple hidden>
+</div>
+<p class="hint">Photos stay on your device. Convert FITS or TIFF files to PNG or JPEG first and put them in a local folder.</p>
+<p id="sourceStatus" class="status" role="status">Preview showing sample astronomy ornaments.</p>
+<button id="shuffle" type="button" disabled>Shuffle photos</button>
+</section>
+<section class="block">
+<h2>Text ornaments</h2>
+<div class="fields">
+<label>Ornament 1 <input id="label1" type="text" maxlength="60" value="Merry Christmas"></label>
+<label>Ornament 2 <input id="label2" type="text" maxlength="60" value="Dark Skies"></label>
+<label>Ornament 3 <input id="label3" type="text" maxlength="60" value="Stargazers"></label>
+</div>
+</section>
+<section class="block">
+<h2>Animated GIF</h2>
+<label class="export-size">Size
+<select id="size">
+<option value="480">480 × 560 px</option>
+<option value="720" selected>720 × 840 px</option>
+<option value="960">960 × 1120 px</option>
+</select>
+</label>
+<div class="row">
+<button id="save" class="primary" type="button">Save GIF</button>
+<button id="cancel" type="button" hidden>Cancel</button>
+<a id="download" class="button" download="starlit_christmas_tree.gif" hidden>Download again</a>
+</div>
+<progress id="progress" max="60" value="0" aria-label="GIF export" hidden></progress>
+<p id="exportStatus" class="status" role="status">Continuous loop · 6 seconds</p>
+</section>
+</aside>
+<figure class="stage">
+<canvas id="preview" width="720" height="840" aria-label="Christmas tree with 21 astronomy ornaments and three text ornaments">Starlit Christmas tree preview.</canvas>
+<figcaption><small>21 astronomy ornaments · 3 with text</small><button type="button" id="pause">Pause</button></figcaption>
+</figure>
+</div>
+</main>
+<script>
+'use strict';
+const W = 720, H = 840, TAU = Math.PI * 2, LOOP = 6000, FRAMES = 60;
+const $ = id => document.getElementById(id);
+const preview = $('preview');
+const labels = [$('label1'), $('label2'), $('label3')];
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), {width:w, height:h});
+const circle = (ctx, x, y, r) => {ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);};
+const rng = seed => () => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 4294967296;
+};
+const shuffled = source => {
+  const values = [...source];
+  for (let i = values.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [values[i], values[j]] = [values[j], values[i]];
+  }
+  return values;
+};
+const scene = [
+  [360,174,27], [306,242,28], [416,243,29,0],
+  [253,328,29], [358,316,33], [466,327,29],
+  [224,417,30], [311,398,31], [406,402,30], [493,420,32],
+  [193,505,30], [294,491,34,1], [423,490,32], [526,506,30],
+  [140,592,29], [243,576,31], [358,577,33], [465,575,30], [580,594,30],
+  [107,677,28], [210,666,31], [323,668,31], [442,662,34,2], [551,667,30]
+];
+const colors = ['#ffc76e','#ff7779','#7ae7e4','#bfacff','#a2ec94'];
+const tree = new Path2D('M360 100 Q345 166 293 215 L315 213 Q286 270 231 307 L259 307 Q219 358 183 394 L209 390 Q169 455 135 474 L158 474 Q122 534 79 558 L105 556 Q69 623 34 645 L63 644 Q46 672 20 697 Q122 730 233 722 Q356 747 481 722 Q603 730 700 696 Q673 671 654 644 L686 647 Q641 614 619 555 L641 558 Q603 529 563 473 L587 476 Q546 447 517 390 L537 394 Q496 356 465 305 L490 311 Q436 268 404 212 L428 216 Q379 175 360 100Z');
+const garlands = [
+  [323,219,403,271,441,260],
+  [260,302,306,363,491,358],
+  [206,393,347,465,542,454],
+  [158,482,320,558,593,548],
+  [105,568,314,650,630,634],
+  [55,655,286,740,671,707]
+];
+const skyStars = [], snow = [], lights = [];
+{
+  const random = rng(1892);
+  for (let i = 0; i < 180; i++) skyStars.push([random()*W,random()*729,.35+random()*1.7,random()]);
+  for (let i = 0; i < 54; i++) snow.push([random()*W,random()*H,.65+random()*1.45,random(),1+Math.floor(random()*2)]);
+  for (const [x0,y0,x1,y1,x2,y2] of garlands) {
+    for (let i = 0; i <= 23; i++) {
+      const t = i / 23, a = 1 - t;
+      const x = a*a*x0 + 2*a*t*x1 + t*t*x2;
+      const y = a*a*y0 + 2*a*t*y1 + t*t*y2;
+      if (scene.every(([cx,cy,r]) => Math.hypot(x-cx,y-cy) > r+8))
+        lights.push([x,y,colors[lights.length%colors.length],random()*TAU]);
+    }
+  }
+}
+function gradient(ctx,x,y,r,stops) {
+  const g = ctx.createRadialGradient(x,y,0,x,y,r);
+  for (const [offset,color] of stops) g.addColorStop(offset,color);
+  return g;
+}
+function makeBackdrop(ctx) {
+  const random = rng(274);
+  ctx.fillStyle = '#090f20';
+  ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = gradient(ctx,357,448,460,[[0,'#2c4156'],[.58,'#17263c'],[1,'#0a1021']]);
+  ctx.fillRect(0,0,W,H);
+  ctx.save();
+  ctx.translate(75,127);
+  ctx.rotate(.44);
+  ctx.scale(1,.27);
+  ctx.fillStyle = gradient(ctx,0,0,390,[[0,'#72528166'],[.45,'#4e4b7f3b'],[1,'#10132300']]);
+  ctx.fillRect(-390,-390,780,780);
+  ctx.restore();
+  for (const [x,y,r,p] of skyStars) {
+    ctx.fillStyle = p>.92 ? '#f6dfb4' : p>.65 ? '#b1c8ebbb' : '#dfe9ff66';
+    circle(ctx,x,y,r);
+    ctx.fill();
+  }
+  ctx.fillStyle = gradient(ctx,355,752,365,[[0,'#3b5f36'],[.55,'#263f2c'],[1,'#111f23']]);
+  ctx.beginPath();
+  ctx.ellipse(360,791,412,120,0,0,TAU);
+  ctx.fill();
+  for (let i = 0; i < 5200; i++) {
+    const x = random()*W, y = 677 + random()*163;
+    if (((x-360)/412)**2 + ((y-791)/120)**2 > .97) continue;
+    const length = 1 + random()*5;
+    ctx.strokeStyle = ['#a1a8524d','#74a46559','#142c2477','#5b814454'][i%4];
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x+(random()-.5)*5,y-length);
+    ctx.stroke();
+  }
+  ctx.fillStyle = gradient(ctx,360,726,175,[[0,'#102016bb'],[1,'#10201600']]);
+  ctx.fillRect(180,700,360,45);
+  ctx.fillStyle = '#523823';
+  ctx.fillRect(339,675,42,63);
+  ctx.fillStyle = '#805638';
+  ctx.fillRect(346,683,11,53);
+  ctx.fillStyle = '#133827';
+  ctx.fill(tree);
+  ctx.save();
+  ctx.clip(tree);
+  ctx.fillStyle = gradient(ctx,322,414,425,[[0,'#335e40'],[.55,'#264e34'],[1,'#0d2b24']]);
+  ctx.fillRect(0,90,W,655);
+  for (let i = 0; i < 7000; i++) {
+    const y = 108 + random()*626, x = 20 + random()*680;
+    const side = x < 360 ? -1 : 1, len = 5+random()*28;
+    ctx.strokeStyle = ['#123725a8','#58875082','#80a76462','#1f4933','#a0aa5d30','#0c2d25ad'][i%6];
+    ctx.lineWidth = .55 + random()*1.5;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.quadraticCurveTo(x+side*len*.7,y+len*.35,x+side*len,y+len*.84);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.lineWidth = 1.2;
+  for (const [a,b,c,d,e,f] of garlands) {
+    ctx.beginPath();
+    ctx.moveTo(a,b);
+    ctx.quadraticCurveTo(c,d,e,f);
+    ctx.strokeStyle = '#c9a15b';
+    ctx.stroke();
+  }
+}
+function star(ctx,x,y,outer,inner,points=5) {
+  ctx.beginPath();
+  for (let i = 0; i < points*2; i++) {
+    const r = i%2 ? inner : outer, angle = -Math.PI/2 + Math.PI*i/points;
+    ctx.lineTo(x+Math.cos(angle)*r,y+Math.sin(angle)*r);
+  }
+  ctx.closePath();
+}
+function cover(ctx,img,x,y,r) {
+  const side = Math.min(img.width,img.height);
+  ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,x-r,y-r,2*r,2*r);
+}
+function example(ctx,x,y,r,i) {
+  const random = rng(30+i*125);
+  const palette = ['#ae585f','#716bc2','#458baa','#b58156','#91659f','#4aa096'];
+  ctx.fillStyle = '#101125';
+  ctx.fillRect(x-r,y-r,2*r,2*r);
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate((i%5)*.51-.9);
+  ctx.scale(1,.59);
+  ctx.fillStyle = gradient(ctx,-r*.13,r*.06,r*.99,[[0,'#f5d6b1'],[.29,palette[i%6]],[.68,palette[i%6]+'55'],[1,'#11122500']]);
+  ctx.fillRect(-r,-2*r,2*r,4*r);
+  ctx.restore();
+  for (let j = 0; j < 42; j++) {
+    ctx.fillStyle = j%6 === 0 ? '#fff1cc' : '#d8e2ff99';
+    circle(ctx,x-r+random()*2*r,y-r+random()*2*r,.25+random()*.95);
+    ctx.fill();
+  }
+}
+function textLines(ctx,text,maxWidth,splitWords) {
+  const lines = [];
+  let line = '';
+  for (const word of text.split(/\s+/)) {
+    if (line && ctx.measureText(line+' '+word).width > maxWidth) {
+      lines.push(line);
+      line = '';
+    }
+    if (ctx.measureText(word).width <= maxWidth) {
+      line += (line ? ' ' : '') + word;
+      continue;
+    }
+    if (!splitWords) return null;
+    for (const char of word) {
+      if (line && ctx.measureText(line+char).width > maxWidth) {
+        lines.push(line);
+        line = '';
+      }
+      line += char;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+function ornament(ctx,x,y,r,i,img,text) {
+  ctx.save();
+  ctx.shadowColor = '#040b17cc';
+  ctx.shadowBlur = 7;
+  ctx.shadowOffsetY = 4;
+  circle(ctx,x,y,r+2);
+  ctx.fillStyle = '#644c2f';
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#d6ae6e';
+  ctx.fillRect(x-5,y-r-6,10,7);
+  ctx.strokeStyle = '#e9c78c';
+  circle(ctx,x,y-r-7,3.3);
+  ctx.stroke();
+  ctx.save();
+  circle(ctx,x,y,r);
+  ctx.clip();
+  if (text !== undefined) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x-r,y-r,2*r,2*r);
+    ctx.fillStyle = '#ba1829';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let size = 17, lines;
+    for (const splitWords of [false,true]) {
+      for (size = 17; size >= 4; size--) {
+        ctx.font = 'bold '+size+'px system-ui, sans-serif';
+        lines = textLines(ctx,text.trim(),r*1.52,splitWords);
+        if (lines && lines.length * size * 1.1 <= r*1.2) break;
+      }
+      if (size >= 4) break;
+    }
+    size = Math.max(4,size);
+    lines.forEach((line,n) => ctx.fillText(line,x,y+(n-(lines.length-1)/2)*size*1.1,r*1.52));
+  } else {
+    ctx.fillStyle = '#111428';
+    ctx.fillRect(x-r,y-r,2*r,2*r);
+    if (img) cover(ctx,img,x,y,r);
+    else example(ctx,x,y,r,i);
+  }
+  ctx.restore();
+  const rim = ctx.createLinearGradient(x-r,y-r,x+r,y+r);
+  rim.addColorStop(0,'#fff0bb');
+  rim.addColorStop(.38,'#d7b572');
+  rim.addColorStop(.7,'#785734');
+  rim.addColorStop(1,'#f5cc80');
+  ctx.strokeStyle = rim;
+  ctx.lineWidth = 2.4;
+  circle(ctx,x,y,r);
+  ctx.stroke();
+}
+function caption(ctx) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#081810';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 2;
+  ctx.fillStyle = '#fff1c8';
+  ctx.font = 'italic 31px Georgia, serif';
+  ctx.fillText('Merry Xmas and dark skies',360,772);
+  ctx.fillText('to all the Stargazers! by alienX',360,808,W-56);
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+}
+function staticLayer(width, photos, words) {
+  const layer = canvas(width,width*H/W), ctx = layer.getContext('2d');
+  ctx.scale(width/W,width/W);
+  makeBackdrop(ctx);
+  let photoIndex = 0;
+  scene.forEach(([x,y,r,label],i) => {
+    const isPhoto = label === undefined;
+    ornament(ctx,x,y,r,i,isPhoto ? photos[photoIndex++] : undefined,isPhoto ? undefined : words[label]);
+  });
+  caption(ctx);
+  return layer;
+}
+function drawComet(ctx,phase) {
+  const travel = (phase-.18)/.34;
+  if (travel <= 0 || travel >= 1) return;
+  const x = -56 + (W+238)*travel;
+  const y = 10 + 140*travel*travel;
+  const tailX = x-142, tailY = y-35*travel;
+  const tail = ctx.createLinearGradient(tailX,tailY,x,y);
+  tail.addColorStop(0,'#83aef700');
+  tail.addColorStop(.58,'#87b6ff78');
+  tail.addColorStop(1,'#e1faff');
+  ctx.save();
+  ctx.globalAlpha = Math.min(1,travel*12,(1-travel)*12);
+  ctx.fillStyle = tail;
+  ctx.beginPath();
+  ctx.moveTo(tailX,tailY);
+  ctx.quadraticCurveTo(x-45,y-12,x+1,y-2.6);
+  ctx.quadraticCurveTo(x+7,y+1,x,y+3);
+  ctx.quadraticCurveTo(x-48,y+4,tailX,tailY);
+  ctx.fill();
+  ctx.fillStyle = gradient(ctx,x,y,18,[[0,'#ffffff'],[.24,'#c7efffe0'],[1,'#639bea00']]);
+  circle(ctx,x,y,18);
+  ctx.fill();
+  ctx.fillStyle = '#fff9df';
+  circle(ctx,x,y,2.7);
+  ctx.fill();
+  ctx.restore();
+}
+function animate(ctx,layer,phase) {
+  ctx.drawImage(layer,0,0);
+  ctx.save();
+  const scale = layer.width/W;
+  ctx.scale(scale,scale);
+  const t = phase * TAU;
+  for (const [x,y,r,p,turns] of snow) {
+    const yy = ((y+phase*H*turns)%H+H)%H;
+    if (yy > 736 || (Math.abs(x-360) < 70 && yy < 142)) continue;
+    ctx.fillStyle = '#f1f1ff';
+    ctx.globalAlpha = .14 + .48*(.5+.5*Math.sin(t+p*TAU));
+    circle(ctx,x+9*Math.sin(t+p*TAU),yy,r*3);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  drawComet(ctx,phase);
+  for (const [x,y,color,p] of lights) {
+    const power = .5+.5*Math.sin(t*2+p);
+    ctx.globalAlpha = .46+.54*power;
+    ctx.fillStyle = gradient(ctx,x,y,8+4*power,[[0,color],[.24,color+'bc'],[1,color+'00']]);
+    circle(ctx,x,y,8+4*power);
+    ctx.fill();
+    ctx.fillStyle = power>.62 ? '#fff6db' : color;
+    circle(ctx,x,y,1.9+power*1.5);
+    ctx.fill();
+  }
+  const glow = .5+.5*Math.sin(t);
+  ctx.globalAlpha = .66+.34*glow;
+  ctx.fillStyle = gradient(ctx,360,99,65,[[0,'#ffe9a8'],[.33,'#f9c06379'],[1,'#f9c06300']]);
+  circle(ctx,360,99,65);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  star(ctx,360,99,34+2*glow,15);
+  ctx.fillStyle = '#ffe5a0';
+  ctx.fill();
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = '#fff4cc';
+  ctx.stroke();
+  star(ctx,360,99,12,3,4);
+  ctx.fillStyle = '#fff7d9';
+  ctx.fill();
+  ctx.restore();
+}
+let sources = [], photos = [], animStart = performance.now(), phase = 0;
+let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let busy = false, report = '', cancelled = false, downloadURL = '';
+const words = () => labels.map(input => input.value);
+let layer = staticLayer(W, photos, words());
+const previewCtx = preview.getContext('2d');
+function redraw() {
+  layer = staticLayer(W,photos,words());
+  animate(previewCtx,layer,phase);
+}
+function tick(now) {
+  if (!paused) {
+    phase = ((now-animStart)%LOOP)/LOOP;
+    animate(previewCtx,layer,phase);
+  }
+  requestAnimationFrame(tick);
+}
+function pauseLabel() {
+  $('pause').textContent = paused ? 'Resume' : 'Pause';
+}
+$('pause').addEventListener('click',() => {
+  paused = !paused;
+  if (!paused) animStart = performance.now() - phase*LOOP;
+  pauseLabel();
+});
+labels.forEach(input => input.addEventListener('input',redraw));
+pauseLabel();
+animate(previewCtx,layer,0);
+requestAnimationFrame(tick);
+function lock(value) {
+  busy = value;
+  for (const id of ['pickFolder','pickFiles','save','size']) $(id).disabled = value;
+  $('shuffle').disabled = value || sources.length < 2;
+  labels.forEach(input => {input.disabled = value;});
+}
+function decode(file) {
+  return new Promise((resolve,reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      try {
+        const thumb = canvas(160,160);
+        const side = Math.min(img.naturalWidth,img.naturalHeight);
+        if (!side) throw new Error('Empty image');
+        thumb.getContext('2d').drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,160,160);
+        resolve(thumb);
+      } catch (error) { reject(error); }
+      finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Unsupported image format'));
+    };
+    img.src = url;
+  });
+}
+async function distribute(files,prefix,isNew) {
+  lock(true);
+  $('sourceStatus').textContent = 'Loading images…';
+  let failed = 0, selected = [];
+  try {
+    for (const file of shuffled(files)) {
+      try { selected.push(await decode(file)); }
+      catch { failed++; }
+      if (selected.length === 21) break;
+    }
+    if (!selected.length) {
+      $('sourceStatus').textContent = 'No readable images in the selection. '+report;
+      return;
+    }
+    let arranged = [];
+    while (arranged.length < 21) arranged.push(...shuffled(selected));
+    photos = arranged.slice(0,21);
+    if (isNew) sources = files;
+    const count = selected.length;
+    report = prefix+' · '+count+(count === 1 ? ' photo selected' : ' photos selected');
+    if (count < 21) report += ' · repeated to fill 21 ornaments';
+    if (failed) report += ' · '+failed+(failed === 1 ? ' unreadable file' : ' unreadable files');
+    $('sourceStatus').textContent = report+'.';
+    redraw();
+  } finally { lock(false); }
+}
+let sourceName = 'Selected files';
+for (const [picker,id] of [['pickFolder','folder'],['pickFiles','files']]) {
+  $(picker).addEventListener('click',() => $(id).click());
+  $(id).addEventListener('change',async event => {
+    if (busy) return;
+    const list = [...event.target.files];
+    event.target.value = '';
+    const name = list[0]?.webkitRelativePath?.split('/')[0] || 'Selected files';
+    const files = list.filter(file => /^image\//i.test(file.type) || /\.(jpe?g|png|gif|webp|avif|bmp|heic|heif|tiff?)$/i.test(file.name));
+    if (!files.length) {
+      $('sourceStatus').textContent = 'No images found. '+report;
+      return;
+    }
+    await distribute(files,name,true);
+    if (sources === files) sourceName = name;
+  });
+}
+$('shuffle').addEventListener('click',() => distribute(sources,sourceName,false));
+function colorKey(r,g,b) {
+  return ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+}
+class GifPalette {
+  constructor() {
+    this.histogram = new Uint32Array(32768);
+    this.sums = new Uint32Array(32768*3);
+    this.lookup = new Int16Array(32768).fill(-1);
+  }
+  sample(pixels) {
+    for (let i = 0; i < pixels.length; i += 4) {
+      const r = pixels[i], g = pixels[i+1], b = pixels[i+2];
+      const key = colorKey(r,g,b);
+      this.histogram[key]++;
+      this.sums[key*3] += r;
+      this.sums[key*3+1] += g;
+      this.sums[key*3+2] += b;
+    }
+  }
+  build() {
+    const points = [];
+    this.histogram.forEach((count,i) => {
+      if (count) points.push([this.sums[3*i]/count,this.sums[3*i+1]/count,this.sums[3*i+2]/count,count]);
+    });
+    function box(colors) {
+      const lo = [255,255,255], hi = [0,0,0];
+      let total = 0;
+      for (const point of colors) {
+        for (let k=0;k<3;k++) {
+          lo[k] = Math.min(lo[k],point[k]);
+          hi[k] = Math.max(hi[k],point[k]);
+        }
+        total += point[3];
+      }
+      const spans = hi.map((value,k) => value-lo[k]);
+      const axis = spans.indexOf(Math.max(...spans));
+      return {colors,total,axis,weight:colors.length>1 ? spans[axis]*Math.pow(total,.48) : 0};
+    }
+    const boxes = [box(points)];
+    while (boxes.length < 256) {
+      const index = boxes.reduce((best,item,i) => item.weight > boxes[best].weight ? i : best,0);
+      const {colors,total,axis,weight} = boxes[index];
+      if (!weight) break;
+      colors.sort((a,b) => a[axis]-b[axis]);
+      let half = 0, split = 0;
+      do { half += colors[split++][3]; }
+      while (half < total/2 && split < colors.length-1);
+      boxes.splice(index,1,box(colors.slice(0,split)),box(colors.slice(split)));
+    }
+    this.colors = boxes.map(({colors,total}) => {
+      const averages = [0,0,0];
+      for (const point of colors) for (let k=0;k<3;k++) averages[k] += point[k]*point[3];
+      return averages.map(sum => Math.round(sum/total));
+    });
+    const rgb = new Uint8Array(256*3);
+    this.colors.forEach((color,i) => rgb.set(color,i*3));
+    return rgb;
+  }
+  index(pixels) {
+    const result = new Uint8Array(pixels.length/4);
+    for (let i=0,j=0;i<pixels.length;i+=4,j++) {
+      const key = colorKey(pixels[i],pixels[i+1],pixels[i+2]);
+      let best = this.lookup[key];
+      if (best === -1) {
+        const count = this.histogram[key];
+        const r = count ? this.sums[key*3]/count : ((key>>10)<<3)+3.5;
+        const g = count ? this.sums[key*3+1]/count : (((key>>5)&31)<<3)+3.5;
+        const b = count ? this.sums[key*3+2]/count : ((key&31)<<3)+3.5;
+        let error = Infinity;
+        for (let n=0;n<this.colors.length;n++) {
+          const color = this.colors[n];
+          const distance = (r-color[0])**2 + (g-color[1])**2 + (b-color[2])**2;
+          if (distance < error) { error = distance; best = n; }
+        }
+        this.lookup[key] = best;
+      }
+      result[j] = best;
+    }
+    return result;
+  }
+}
+function compress(indices) {
+  const clear = 256, end = 257;
+  const dictionary = new Int16Array(4096*256);
+  const bytes = new Uint8Array(indices.length*2+32);
+  let length = 0, buffer = 0, bits = 0, width = 9, next = 258;
+  function emit(code) {
+    buffer |= code << bits;
+    bits += width;
+    while (bits >= 8) {
+      bytes[length++] = buffer & 255;
+      buffer >>>= 8;
+      bits -= 8;
+    }
+  }
+  emit(clear);
+  let prefix = indices[0];
+  for (let i=1;i<indices.length;i++) {
+    const symbol = indices[i], key = prefix*256+symbol;
+    if (dictionary[key]) {
+      prefix = dictionary[key];
+      continue;
+    }
+    emit(prefix);
+    if (next === 4096) {
+      emit(clear);
+      dictionary.fill(0);
+      width = 9;
+      next = 258;
+    } else {
+      // The decoder adds the matching entry one emitted code later.
+      if (next === (1 << width)) width++;
+      dictionary[key] = next++;
+    }
+    prefix = symbol;
+  }
+  emit(prefix);
+  if (next === (1 << width) && width < 12) width++;
+  emit(end);
+  if (bits) bytes[length++] = buffer;
+  return bytes.subarray(0,length);
+}
+const byte = (...args) => Uint8Array.of(...args);
+const short = n => [n & 255,n >> 8];
+class GifFile {
+  constructor(width,height,palette) {
+    this.width = width;
+    this.height = height;
+    this.parts = [
+      new TextEncoder().encode('GIF89a'),
+      byte(...short(width),...short(height),0xf7,0,0),
+      palette,
+      byte(0x21,0xff,11,...new TextEncoder().encode('NETSCAPE2.0'),3,1,0,0,0)
+    ];
+  }
+  frame(indices,delay) {
+    this.parts.push(byte(0x21,0xf9,4,4,...short(delay),0,0,0x2c,0,0,0,0,...short(this.width),...short(this.height),0,8));
+    const data = compress(indices);
+    const blocks = new Uint8Array(data.length+Math.ceil(data.length/255)+1);
+    let offset = 0;
+    for (let i=0;i<data.length;i+=255) {
+      const block = data.subarray(i,i+255);
+      blocks[offset++] = block.length;
+      blocks.set(block,offset);
+      offset += block.length;
+    }
+    this.parts.push(blocks);
+  }
+  finish() {
+    return new Blob([...this.parts,byte(0x3b)],{type:'image/gif'});
+  }
+}
+const yieldToPage = () => new Promise(resolve => setTimeout(resolve,0));
+$('cancel').addEventListener('click',() => {
+  cancelled = true;
+  $('cancel').disabled = true;
+});
+$('save').addEventListener('click', async () => {
+  if (busy) return;
+  lock(true);
+  cancelled = false;
+  const progress = $('progress'), status = $('exportStatus'), link = $('download');
+  $('cancel').hidden = false;
+  $('cancel').disabled = false;
+  link.hidden = true;
+  progress.hidden = false;
+  progress.value = 0;
+  status.textContent = 'Preparing GIF…';
+  try {
+    await yieldToPage();
+    const base = staticLayer(Number($('size').value),photos,words());
+    const surface = canvas(base.width,base.height);
+    const ctx = surface.getContext('2d',{willReadFrequently:true});
+    const palette = new GifPalette();
+    function pixelsAt(phase) {
+      animate(ctx,base,phase);
+      return ctx.getImageData(0,0,surface.width,surface.height).data;
+    }
+    for (const phase of [0,.25,.5,.75]) {
+      if (cancelled) return;
+      palette.sample(pixelsAt(phase));
+      await yieldToPage();
+    }
+    const gif = new GifFile(surface.width,surface.height,palette.build());
+    for (let i=0;i<FRAMES;i++) {
+      if (cancelled) return;
+      gif.frame(palette.index(pixelsAt(i/FRAMES)),LOOP/FRAMES/10);
+      progress.value = i+1;
+      status.textContent = 'Creating GIF · '+Math.round((i+1)/FRAMES*100)+'%';
+      await yieldToPage();
+    }
+    if (cancelled) return;
+    const blob = gif.finish();
+    if (downloadURL) URL.revokeObjectURL(downloadURL);
+    downloadURL = URL.createObjectURL(blob);
+    link.href = downloadURL;
+    link.hidden = false;
+    status.textContent = 'GIF ready · '+surface.width+' × '+surface.height+' px · '+(blob.size/1048576).toLocaleString('en-US',{maximumFractionDigits:1})+' MB';
+    link.click();
+  } catch (error) {
+    status.textContent = 'GIF export failed. Try a smaller size.';
+    console.error(error);
+  } finally {
+    if (cancelled) status.textContent = 'GIF export canceled.';
+    if (downloadURL) link.hidden = false;
+    progress.hidden = true;
+    $('cancel').hidden = true;
+    lock(false);
+  }
+});
+</script>
+</body>
+</html>
